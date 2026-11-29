@@ -1,3 +1,5 @@
+using Aspire.Hosting.Dotnet;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Each service owns its database server. Search has its own server too: it
@@ -19,16 +21,16 @@ var searchServer = builder.AddPostgres("search-db")
     .WithArgs("-c", "max_logical_replication_workers=16", "-c", "max_worker_processes=24")
     .WithPgAdmin();
 
-var registry = AddService<Projects.Registry_Backend>("registry");
-var sales = AddService<Projects.Sales_Backend>("sales");
-var reservations = AddService<Projects.Reservations_Backend>("reservations");
-var marketing = AddService<Projects.Marketing_Backend>("marketing");
+var registry = AddService("registry", "../Registry.Backend/Registry.Backend.csproj");
+var sales = AddService("sales", "../Sales.Backend/Sales.Backend.csproj");
+var reservations = AddService("reservations", "../Reservations.Backend/Reservations.Backend.csproj");
+var marketing = AddService("marketing", "../Marketing.Backend/Marketing.Backend.csproj");
 
 // The gateway hosts the search process, and the services' search providers
 // and composition handlers. It reads from the search database with the
 // read-only search role. Composition handlers belong to their services, and
 // read from their services' databases with a read-only role.
-var gateway = builder.AddProject<Projects.CompositionGateway>("composition-gateway")
+var gateway = builder.AddDotnetProject("composition-gateway", "../CompositionGateway/CompositionGateway.csproj")
     .WithEnvironment("ConnectionStrings__search", ConnectionString(searchServer, "search", "search"))
     .WithEnvironment("ConnectionStrings__registry", registry.CompositionConnectionString)
     .WithEnvironment("ConnectionStrings__sales", sales.CompositionConnectionString)
@@ -40,7 +42,7 @@ var gateway = builder.AddProject<Projects.CompositionGateway>("composition-gatew
     .WaitFor(marketing.Backend);
 
 // A website to try the search: it calls the gateway, like any frontend.
-builder.AddProject<Projects.Website>("website")
+builder.AddDotnetProject("website", "../Website/Website.csproj")
     .WithReference(gateway)
     .WaitFor(gateway);
 
@@ -48,7 +50,7 @@ builder.Build().Run();
 
 // A service with its own PostgreSQL server and database, named after the
 // service, replicating its search tables to the search database.
-Service AddService<TProject>(string name) where TProject : IProjectMetadata, new()
+Service AddService(string name, string projectPath)
 {
     var server = builder.AddPostgres($"{name}-db")
         .WithImageTag("18")
@@ -61,7 +63,7 @@ Service AddService<TProject>(string name) where TProject : IProjectMetadata, new
         .WithPgAdmin();
     var database = server.AddDatabase(name);
 
-    var backend = builder.AddProject<TProject>($"{name}-backend")
+    var backend = builder.AddDotnetProject($"{name}-backend", projectPath)
         .WithReference(database)
         .WithEnvironment("ConnectionStrings__search", ConnectionString(searchServer, "search", name))
         // The search database connects to the service's server from its
@@ -84,4 +86,4 @@ static ReferenceExpression ConnectionString(IResourceBuilder<PostgresServerResou
         $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database};Username={role};Password={role}");
 }
 
-record Service(IResourceBuilder<ProjectResource> Backend, ReferenceExpression CompositionConnectionString);
+record Service(IResourceBuilder<DotnetProjectResource> Backend, ReferenceExpression CompositionConnectionString);
