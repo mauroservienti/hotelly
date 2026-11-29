@@ -1,23 +1,14 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.4">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- Run with dotnet run, no Aspire CLI required. -->
-    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     <UserSecretsId>a6a3c6b2-6f0e-4d5c-9b55-0c4f6f2f8e11</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.6.4" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Registry.Backend\Registry.Backend.csproj" />
-    <ProjectReference Include="..\Sales.Backend\Sales.Backend.csproj" />
-    <ProjectReference Include="..\Reservations.Backend\Reservations.Backend.csproj" />
-    <ProjectReference Include="..\Marketing.Backend\Marketing.Backend.csproj" />
-    <ProjectReference Include="..\CompositionGateway\CompositionGateway.csproj" />
-    <ProjectReference Include="..\Website\Website.csproj" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.0" />
   </ItemGroup>
 
 </Project>
